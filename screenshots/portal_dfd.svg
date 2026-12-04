@@ -1,1 +1,109 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1340" viewBox="0 0 800 1340"><rect width="100%" height="100%" fill="#fff"/><g font-family="Arial,sans-serif" fill="#111" stroke="#111"><text x="400" y="28" text-anchor="middle" stroke="none" font-size="14" font-weight="bold">University Student Portal</text><text x="400" y="48" text-anchor="middle" stroke="none" font-size="14" font-weight="bold">DFD — Yourdon &amp; DeMarco Notation</text><rect x="278" y="65" width="228" height="230" fill="#fce4e4"/><text x="290" y="86" stroke="none" font-size="14" font-weight="bold">TB1: INTERNET / UNTRUSTED</text><g fill="#f2f2f2"><rect x="338" y="100" width="110" height="38" rx="4"/><rect x="354" y="171" width="77" height="38" rx="4"/><rect x="356" y="243" width="74" height="38" rx="4"/></g><g stroke="none" font-size="14" text-anchor="middle"><text x="393" y="124">Administrator</text><text x="392" y="195">Lecturer</text><text x="393" y="267">Student</text></g><rect x="0" y="342" width="800" height="105" fill="#fff4d6"/><text x="14" y="365" stroke="none" font-size="14" font-weight="bold">DMZ</text><ellipse cx="116" cy="396" rx="91" ry="39" fill="#f8f8f8"/><ellipse cx="405" cy="396" rx="143" ry="39" fill="#f8f8f8"/><ellipse cx="685" cy="396" rx="67" ry="35" fill="#f8f8f8"/><g stroke="none" font-size="13" text-anchor="middle"><text x="116" y="390">P0  React SPA</text><text x="116" y="408">Static Web Client</text><text x="405" y="390">P0.1 Nginx Reverse Proxy</text><text x="405" y="408">TLS 1.3 + ModSecurity WAF</text><text x="685" y="390">P0.2</text><text x="685" y="408">Snort IDS/IPS</text></g><path d="M207 396H260M548 396H617" fill="none" stroke="#111"/><path d="M256 392l8 4-8 4M613 392l8 4-8 4" fill="#111" stroke="none"/><text x="230" y="385" stroke="none" font-size="12">API requests</text><text x="565" y="385" stroke="none" font-size="12">Traffic mirror</text><rect x="69" y="493" width="648" height="327" fill="#e4efff"/><text x="80" y="516" stroke="none" font-size="14" font-weight="bold">TB2: APPLICATION ZONE</text><g fill="#f8f8f8"><ellipse cx="229" cy="575" rx="115" ry="42"/><ellipse cx="230" cy="690" rx="110" ry="42"/><ellipse cx="229" cy="780" rx="144" ry="39"/><ellipse cx="570" cy="690" rx="125" ry="42"/></g><g stroke="none" font-size="13" text-anchor="middle"><text x="229" y="571">P3 Course Registration API</text><text x="229" y="589">ECDSA Signature</text><text x="230" y="686">P2 Academic Record API</text><text x="230" y="704">GET /api/record/{id}</text><text x="229" y="776">P1 Authentication API</text><text x="229" y="794">Argon2id + MFA/TOTP + JWT</text><text x="570" y="686">P4 JWT Verification</text><text x="570" y="704">RBAC + Ownership Check</text></g><path d="M228 447V532M228 617V648M340 690H444" fill="none" stroke="#111"/><path d="M224 529l4 8 4-8M224 645l4 8 4-8M440 686l8 4-8 4" fill="#111" stroke="none"/><text x="265" y="480" stroke="none" font-size="12">F3: Course registration</text><text x="265" y="497" stroke="none" font-size="12">POST /api/courses/register</text><text x="355" y="680" stroke="none" font-size="12">Authorization</text><rect x="278" y="844" width="228" height="480" fill="#e0f6e5"/><text x="290" y="868" stroke="none" font-size="14" font-weight="bold">TB3: DATA ZONE</text><g fill="#f5f5f5"><ellipse cx="392" cy="914" rx="55" ry="26"/><ellipse cx="392" cy="1010" rx="90" ry="34"/><ellipse cx="392" cy="1110" rx="90" ry="34"/><ellipse cx="392" cy="1202" rx="67" ry="29"/><ellipse cx="392" cy="1282" rx="75" ry="34"/></g><g stroke="none" font-size="13" text-anchor="middle"><text x="392" y="910">D5: audit_log</text><text x="392" y="928">Append-only</text><text x="392" y="1007">D4: tuition_payments</text><text x="392" y="1025">AES-256-GCM encrypted</text><text x="392" y="1107">D3: courses + registrations</text><text x="392" y="1125">Signed payloads</text><text x="392" y="1206">D2: student_grades</text><text x="392" y="1277">D1: users_auth</text><text x="392" y="1295">Argon2id hashes / encrypted TOTP</text></g><path d="M392 940V976M392 1044V1076M392 1144V1173M392 1231V1246" fill="none" stroke="#111"/><g stroke="none" font-size="12"><text x="423" y="960">audit events</text><text x="423" y="1063">signed registration data</text><text x="423" y="1165">academic records</text></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900" viewBox="0 0 1200 900" role="img" aria-labelledby="title desc">
+  <title id="title">University Student Portal Data Flow Diagram</title>
+  <desc id="desc">DFD showing external roles, DMZ, application zone, data zone, and major portal flows.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L10,4 L0,8 Z" fill="#334155" />
+    </marker>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; fill: #172033; }
+      .zone-title { font-size: 19px; font-weight: 700; }
+      .node-title { font-size: 16px; font-weight: 700; text-anchor: middle; }
+      .node-sub { font-size: 13px; text-anchor: middle; }
+      .flow-label { font-size: 13px; font-weight: 600; }
+      .flow { fill: none; stroke: #334155; stroke-width: 2; marker-end: url(#arrow); }
+      .boundary { stroke: #dc2626; stroke-width: 2; stroke-dasharray: 9 7; }
+    </style>
+  </defs>
+  <rect width="1200" height="900" fill="#ffffff" />
+  <text x="600" y="38" text-anchor="middle" font-size="25" font-weight="700">University Student Portal — Data Flow Diagram</text>
+  <text x="600" y="65" text-anchor="middle" font-size="15">Yourdon &amp; DeMarco notation | TLS 1.3 | RBAC and ownership checks</text>
+
+  <!-- Trust zones -->
+  <rect x="30" y="100" width="260" height="735" rx="12" fill="#fee2e2" stroke="#ef4444" />
+  <text class="zone-title" x="48" y="132">INTERNET / UNTRUSTED</text>
+  <rect x="320" y="100" width="260" height="735" rx="12" fill="#fef3c7" stroke="#f59e0b" />
+  <text class="zone-title" x="338" y="132">DMZ</text>
+  <rect x="610" y="100" width="300" height="735" rx="12" fill="#dbeafe" stroke="#3b82f6" />
+  <text class="zone-title" x="628" y="132">APPLICATION ZONE</text>
+  <rect x="940" y="100" width="230" height="735" rx="12" fill="#dcfce7" stroke="#22c55e" />
+  <text class="zone-title" x="958" y="132">DATA ZONE</text>
+  <line class="boundary" x1="305" y1="100" x2="305" y2="835" />
+  <line class="boundary" x1="595" y1="100" x2="595" y2="835" />
+  <line class="boundary" x1="925" y1="100" x2="925" y2="835" />
+  <text x="305" y="858" text-anchor="middle" font-size="13" fill="#dc2626">TB1</text>
+  <text x="595" y="858" text-anchor="middle" font-size="13" fill="#dc2626">TB2</text>
+  <text x="925" y="858" text-anchor="middle" font-size="13" fill="#dc2626">TB3</text>
+
+  <!-- External entities -->
+  <g fill="#fff7cc" stroke="#475569" stroke-width="1.5">
+    <rect x="65" y="190" width="190" height="60" rx="8" />
+    <rect x="65" y="300" width="190" height="60" rx="8" />
+    <rect x="65" y="410" width="190" height="60" rx="8" />
+  </g>
+  <text class="node-title" x="160" y="226">Student</text>
+  <text class="node-title" x="160" y="336">Lecturer</text>
+  <text class="node-title" x="160" y="446">Administrator</text>
+
+  <!-- DMZ processes -->
+  <g fill="#ffffff" stroke="#475569" stroke-width="1.5">
+    <ellipse cx="450" cy="240" rx="100" ry="48" />
+    <ellipse cx="450" cy="390" rx="108" ry="53" />
+    <ellipse cx="450" cy="555" rx="100" ry="48" />
+  </g>
+  <text class="node-title" x="450" y="235">P0 React SPA</text>
+  <text class="node-sub" x="450" y="257">Static web client</text>
+  <text class="node-title" x="450" y="383">P0.1 Nginx Proxy</text>
+  <text class="node-sub" x="450" y="405">TLS 1.3 + ModSecurity WAF</text>
+  <text class="node-title" x="450" y="550">P0.2 Snort IDS/IPS</text>
+  <text class="node-sub" x="450" y="572">Traffic monitoring</text>
+
+  <!-- Application processes -->
+  <g fill="#ffffff" stroke="#475569" stroke-width="1.5">
+    <ellipse cx="760" cy="235" rx="125" ry="48" />
+    <ellipse cx="760" cy="390" rx="125" ry="48" />
+    <ellipse cx="760" cy="545" rx="125" ry="48" />
+    <ellipse cx="760" cy="700" rx="125" ry="48" />
+  </g>
+  <text class="node-title" x="760" y="230">P1 Authentication API</text>
+  <text class="node-sub" x="760" y="252">Argon2id + TOTP MFA + JWT</text>
+  <text class="node-title" x="760" y="385">P2 Academic Record API</text>
+  <text class="node-sub" x="760" y="407">GET /api/record/{id}</text>
+  <text class="node-title" x="760" y="540">P3 Course Registration API</text>
+  <text class="node-sub" x="760" y="562">ECDSA-signed registration</text>
+  <text class="node-title" x="760" y="695">P4 Authorization</text>
+  <text class="node-sub" x="760" y="717">JWT verification + RBAC + ownership</text>
+
+  <!-- Data stores -->
+  <g fill="#ffffff" stroke="#475569" stroke-width="1.5">
+    <path d="M970 190 C970 174 1015 162 1060 162 C1105 162 1150 174 1150 190 L1150 230 C1150 246 1105 258 1060 258 C1015 258 970 246 970 230 Z" />
+    <path d="M970 330 C970 314 1015 302 1060 302 C1105 302 1150 314 1150 330 L1150 370 C1150 386 1105 398 1060 398 C1015 398 970 386 970 370 Z" />
+    <path d="M970 470 C970 454 1015 442 1060 442 C1105 442 1150 454 1150 470 L1150 510 C1150 526 1105 538 1060 538 C1015 538 970 526 970 510 Z" />
+    <path d="M970 610 C970 594 1015 582 1060 582 C1105 582 1150 594 1150 610 L1150 650 C1150 666 1105 678 1060 678 C1015 678 970 666 970 650 Z" />
+    <path d="M970 750 C970 734 1015 722 1060 722 C1105 722 1150 734 1150 750 L1150 790 C1150 806 1105 818 1060 818 C1015 818 970 806 970 790 Z" />
+  </g>
+  <text class="node-title" x="1060" y="205">D1 users_auth</text>
+  <text class="node-sub" x="1060" y="226">Argon2id / encrypted TOTP</text>
+  <text class="node-title" x="1060" y="345">D2 student_grades</text>
+  <text class="node-title" x="1060" y="485">D3 registrations</text>
+  <text class="node-sub" x="1060" y="506">Signed payloads</text>
+  <text class="node-title" x="1060" y="625">D4 tuition_payments</text>
+  <text class="node-sub" x="1060" y="646">AES-256-GCM encrypted</text>
+  <text class="node-title" x="1060" y="765">D5 audit_log</text>
+  <text class="node-sub" x="1060" y="786">Append-only events</text>
+
+  <!-- Main flows -->
+  <path class="flow" d="M255 220 H350" /><text class="flow-label" x="280" y="208">HTTPS</text>
+  <path class="flow" d="M255 330 H330 Q350 330 360 350" /><text class="flow-label" x="278" y="319">HTTPS</text>
+  <path class="flow" d="M255 440 H330 Q350 440 360 425" /><text class="flow-label" x="278" y="460">HTTPS</text>
+  <path class="flow" d="M450 288 V332" /><text class="flow-label" x="460" y="316">API requests</text>
+  <path class="flow" d="M558 390 H635" /><text class="flow-label" x="567" y="378">F1-F3 API traffic</text>
+  <path class="flow" d="M450 443 V507" stroke-dasharray="7 5" /><text class="flow-label" x="460" y="486">traffic mirror</text>
+  <path class="flow" d="M885 235 H970" /><text class="flow-label" x="889" y="222">credentials</text>
+  <path class="flow" d="M885 390 H970" /><text class="flow-label" x="887" y="377">record read</text>
+  <path class="flow" d="M885 545 H970" /><text class="flow-label" x="887" y="532">registration</text>
+  <path class="flow" d="M885 700 H940 V770 H970" /><text class="flow-label" x="888" y="688">audit</text>
+  <path class="flow" d="M760 283 V337" /><text class="flow-label" x="775" y="318">verified claims</text>
+  <path class="flow" d="M760 438 V492" /><text class="flow-label" x="775" y="473">authorised request</text>
+  <path class="flow" d="M760 593 V647" /><text class="flow-label" x="775" y="628">role + ownership check</text>
+</svg>
