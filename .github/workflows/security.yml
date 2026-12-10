@@ -1,4 +1,4 @@
- name: security-pipeline
+name: security-pipeline
 
 on:
   push:
@@ -6,10 +6,8 @@ on:
   pull_request:
   workflow_dispatch:
   schedule:
-    - cron: "0 3 * * 1" # weekly dependency and security re-scan
+    - cron: "0 3 * * 1"
 
-# The self-hosted Windows runner is required to reach the locally installed
-# SonarQube Server at http://localhost:9000 and the local Docker engine.
 permissions:
   contents: read
 
@@ -135,5 +133,5 @@ jobs:
             zap-report.html
             zap-report.json
             .scannerwork/report-task.txt
-          if-no-files-found: warn
+          if-no-files-hidden: warn
           retention-days: 14
