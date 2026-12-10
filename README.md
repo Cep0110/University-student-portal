@@ -48,9 +48,10 @@ Open **http://127.0.0.1:5173**. Vite proxies `/api` requests to Flask at `http:/
 ## Team
 | Member | Name | ID | Responsibility |
 |---|---|---|---|
-| 1 | Yaiyneabeba Fuje | cep0110/14 |Identity, access control and API security (Task 3) |
-| 2 | Kalkidan Getnet | cep0065/14 |Architecture and cryptography (Tasks 1-2) |
-| 3 | Bontu Feyisa | cep0023/14 | Network perimeter and DevSecOps (Task 4) |
+| 1 | Bontu Feyisa | cep0023/14 |Architecture and cryptography (Tasks 1-2) |
+| 2 | Yaiyneabeba Fuje | cep0110/14 |Identity, access control and API security (Task 3) |
+| 3 | Kalkidan Getnet | cep0065/14 |Network perimeter and DevSecOps (Task 4)|
+
 
 **Submitted to:** Dr. Girma Neshir  
 **Course:** Computer System Security (SWEG5105)  
