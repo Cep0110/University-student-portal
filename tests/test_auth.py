@@ -108,7 +108,7 @@ class TestLoginAndJWT(Base):
     def test_lockout_after_failed_attempts(self):
         for _ in range(5):
             self.c.post("/api/auth/login", json={"username": "student02", "password": "bad"})
-        self.assertEqual(self.login("student02").status_code, 401)   # correct password now refused
+        self.assertEqual(self.login("student02").status_code, 401)
 
     def test_register_creates_student_only(self):
         r = self.c.post("/api/auth/register", json={"username": "carol", "password": "Carol-Strong-Pass1!",
@@ -193,7 +193,7 @@ class TestMFA(Base):
         self.assertNotIn(secret, raw)
 
     def test_replay_of_used_code_rejected(self):
-        secret = self.enable_mfa()      # enabling consumed the current step
+        secret = self.enable_mfa()
         code = pyotp.TOTP(secret).now()
         self.assertEqual(self.login("student01", otp=code).status_code, 401)
 
@@ -207,7 +207,7 @@ class TestRBAC(Base):
         self.assertNotIn("access_token", response.get_json())
 
     def test_active_staff_mfa_cannot_be_reset_by_password_only(self):
-        self.login("admin1")  # helper enrolls and verifies mandatory TOTP
+        self.login("admin1")
         response = self.c.post("/api/auth/mfa/enroll/setup", json={
             "username": "admin1", "password": PW["admin1"]})
         self.assertEqual(response.status_code, 409)
@@ -284,7 +284,16 @@ class TestIDOR(Base):
         self.assertEqual(self.c.get(f"/api/record/{self._record_id('student01')}", headers=self.h("student02")).status_code, 403)
 
     def test_missing_record_404(self):
-        self.assertEqual(self.c.get("/api/record/999", headers=self.h("student01")).status_code, 404)
+        with self.app.app_context():
+            from auth.database import get_db
+            maximum = get_db().execute(
+                "SELECT COALESCE(MAX(id), 0) AS maximum FROM student_grades"
+            ).fetchone()["maximum"]
+            missing_id = maximum + 1
+        self.assertEqual(
+            self.c.get(f"/api/record/{missing_id}", headers=self.h("student01")).status_code,
+            404
+        )
 
     def test_admin_and_course_lecturer_allowed(self):
         self.assertEqual(self.c.get("/api/record/3", headers=self.h("admin1")).status_code, 200)
@@ -348,7 +357,7 @@ class TestRegistrationAndTuition(Base):
 
     def test_duplicate_and_full_course(self):
         h = self.h("student01")
-        self.c.post("/api/courses/register", headers=h, json={"course_code": "DB201"})   # last seat
+        self.c.post("/api/courses/register", headers=h, json={"course_code": "DB201"})
         self.assertEqual(self.c.post("/api/courses/register", headers=h, json={"course_code": "DB201"}).status_code, 409)
         self.assertEqual(self.c.post("/api/courses/register", headers=self.h("student02"), json={"course_code": "DB201"}).status_code, 403)
 
@@ -362,7 +371,7 @@ class TestRegistrationAndTuition(Base):
 
     def test_tuition_decrypts_only_own(self):
         r = self.c.get("/api/tuition", headers=self.h("student01")).get_json()
-        self.assertEqual(len(r), 8)  # one encrypted statement for each academic year/semester
+        self.assertEqual(len(r), 8)
         self.assertEqual(r[0]["status"], "PAID")
 
     def test_tuition_stored_encrypted(self):
