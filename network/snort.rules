@@ -1,0 +1,37 @@
+# Task 4-D  Snort 2.9-style rules (Snort 3: replace http_* modifiers with sticky buffers).
+# Placement: sensor on a SPAN/mirror port of the DMZ->App link (traffic is plain HTTP after the
+# proxy terminates TLS, so payload rules can inspect it). Switch "alert" to "drop" for IPS (inline) mode.
+#
+# snort.conf variables:
+#   ipvar HOME_NET      [10.10.10.0/24,10.10.20.0/24,10.10.30.0/24]
+#   ipvar EXTERNAL_NET  !$HOME_NET
+#   ipvar DMZ_NET       10.10.10.0/24
+#   ipvar APP_SERVERS   10.10.20.10
+#   ipvar DB_SERVERS    10.10.30.10
+#   portvar APP_PORT    5000
+
+# Reconnaissance: SYN scan against the perimeter
+alert tcp $EXTERNAL_NET any -> $HOME_NET 1:1023 (msg:"PORTAL Possible SYN port scan"; flags:S; detection_filter:track by_src, count 30, seconds 5; classtype:attempted-recon; sid:3000001; rev:1;)
+
+# Policy violation: any direct database connection attempt from outside
+alert tcp $EXTERNAL_NET any -> $DB_SERVERS [3306,5432,1433] (msg:"PORTAL Direct database access attempt from outside"; flags:S; classtype:attempted-admin; sid:3000002; rev:1;)
+
+# Brute force against the login endpoint (Task 3 / DoS threat)
+alert tcp $DMZ_NET any -> $APP_SERVERS $APP_PORT (msg:"PORTAL Login brute force / flood"; flow:to_server,established; content:"POST"; http_method; content:"/api/auth/login"; http_uri; detection_filter:track by_src, count 30, seconds 60; classtype:attempted-user; sid:3000010; rev:1;)
+
+# SQL injection in URI or body
+alert tcp $DMZ_NET any -> $APP_SERVERS $APP_PORT (msg:"PORTAL SQL injection attempt (URI)"; flow:to_server,established; pcre:"/(union\s+select|or\s+1\s*=\s*1|drop\s+table|;\s*--)/Ui"; classtype:web-application-attack; sid:3000020; rev:1;)
+alert tcp $DMZ_NET any -> $APP_SERVERS $APP_PORT (msg:"PORTAL SQL injection attempt (body)"; flow:to_server,established; pcre:"/(union\s+select|or\s+1\s*=\s*1|drop\s+table)/Pi"; classtype:web-application-attack; sid:3000021; rev:1;)
+
+# Forged JWT using alg=none (base64 of {"alg":"none" / {"alg":"None")
+alert tcp $DMZ_NET any -> $APP_SERVERS $APP_PORT (msg:"PORTAL JWT alg=none forgery"; flow:to_server,established; content:"Authorization|3A|"; nocase; content:"Bearer eyJhbGciOiJub25l"; distance:0; classtype:attempted-user; sid:3000030; rev:1;)
+alert tcp $DMZ_NET any -> $APP_SERVERS $APP_PORT (msg:"PORTAL JWT alg=None forgery"; flow:to_server,established; content:"Authorization|3A|"; nocase; content:"Bearer eyJhbGciOiJOb25l"; distance:0; classtype:attempted-user; sid:3000031; rev:1;)
+
+# IDOR enumeration: burst of 403 responses from the API (Task 3 link)
+alert tcp $APP_SERVERS $APP_PORT -> $DMZ_NET any (msg:"PORTAL Burst of 403 responses (possible IDOR enumeration)"; flow:from_server,established; content:"HTTP/1."; depth:7; content:" 403 "; distance:0; within:6; detection_filter:track by_dst, count 10, seconds 30; classtype:attempted-recon; sid:3000040; rev:1;)
+
+# Admin API probed (alert on every hit; tune per environment)
+alert tcp $DMZ_NET any -> $APP_SERVERS $APP_PORT (msg:"PORTAL Access to /api/admin/ endpoint"; flow:to_server,established; content:"/api/admin/"; http_uri; classtype:policy-violation; sid:3000050; rev:1;)
+
+# Availability: ICMP flood
+alert icmp $EXTERNAL_NET any -> $HOME_NET any (msg:"PORTAL ICMP flood"; itype:8; detection_filter:track by_dst, count 100, seconds 5; classtype:attempted-dos; sid:3000060; rev:1;)

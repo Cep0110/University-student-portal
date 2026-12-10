@@ -1,0 +1,86 @@
+! University Student Portal - Task 4 firewall policy
+! Four zones: Internet, DMZ, Application, Data/Backup.
+! Report address plan: outside 203.0.113.2/24; DMZ 10.10.10.1/24;
+! Application 10.10.20.1/24; Data 10.10.30.1/24.
+! SQLite is a local file on the Flask host: DO NOT open a SQL port.
+
+! Device/interface addressing
+hostname ciscoasa
+interface GigabitEthernet1/1
+ nameif outside
+ security-level 0
+ ip address 203.0.113.2 255.255.255.0
+ no shutdown
+interface GigabitEthernet1/2
+ nameif dmz
+ security-level 50
+ ip address 10.10.10.1 255.255.255.0
+ no shutdown
+interface GigabitEthernet1/3
+ nameif app
+ security-level 70
+ ip address 10.10.20.1 255.255.255.0
+ no shutdown
+interface GigabitEthernet1/4
+ nameif data
+ security-level 90
+ ip address 10.10.30.1 255.255.255.0
+ no shutdown
+
+! Network objects
+object network WEB-DMZ
+ host 10.10.10.10
+ nat (dmz,outside) static 203.0.113.10
+object network FLASK-APP
+ host 10.10.20.10
+object network BACKUP-STORAGE
+ host 10.10.30.10
+object network STUDENT-NET
+ subnet 10.50.0.0 255.255.0.0
+object network ADMIN-NET
+ subnet 10.60.0.0 255.255.255.0
+
+! Internet -> DMZ: public HTTPS only
+access-list OUTSIDE_IN extended permit tcp any object WEB-DMZ eq 443
+access-list OUTSIDE_IN extended deny ip any object BACKUP-STORAGE log
+access-list OUTSIDE_IN extended deny ip any any log
+access-group OUTSIDE_IN in interface outside
+
+! DMZ reverse proxy -> Flask API only
+access-list DMZ_IN extended permit tcp object WEB-DMZ object FLASK-APP eq 5000
+access-list DMZ_IN extended deny ip any any log
+access-group DMZ_IN in interface dmz
+
+! Flask -> encrypted backup repository using SFTP only
+access-list APP_IN extended permit tcp object FLASK-APP object BACKUP-STORAGE eq 22
+access-list APP_IN extended deny ip any any log
+access-group APP_IN in interface app
+
+! Data zone does not initiate new sessions
+access-list DATA_IN extended deny ip any any log
+access-group DATA_IN in interface data
+
+! Restricted management access
+ssh 10.60.0.0 255.255.255.0 outside
+ssh timeout 10
+logging enable
+logging buffered informational
+
+! Default route: next hop must be the ISP router on the outside subnet.
+! Example when ISP router outside-facing address is 203.0.113.1:
+! route outside 0.0.0.0 0.0.0.0 203.0.113.1 1
+
+! Verify on the ASA image used in Packet Tracer:
+! show interface ip brief
+! show nameif
+! show access-list
+! show nat
+! show xlate
+! show route
+! packet-tracer input outside tcp 198.51.100.7 40000 203.0.113.10 443
+! packet-tracer input outside tcp 198.51.100.7 40000 10.10.30.10 22
+
+! Host firewall examples (apply on the corresponding Linux servers):
+! WAF: ufw default deny incoming; ufw allow 443/tcp
+! Flask: ufw default deny incoming; ufw allow from 10.10.10.10 to any port 5000 proto tcp
+! Backup: allow SSH/SFTP only from 10.10.20.10; deny and log other inbound traffic
