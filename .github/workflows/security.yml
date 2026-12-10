@@ -49,13 +49,13 @@ jobs:
         run: pip-audit -r requirements.txt --strict
 
       - name: Check for committed secrets and local data
-        shell: pwsh
+        shell: powershell
         run: |
           $bad = git ls-files | Select-String -Pattern '(\.pem$|^\.env$|\.db$)'
           if ($bad) { $bad; throw 'Potential secret or local database file is tracked by Git.' }
 
       - name: Verify local SonarQube is reachable
-        shell: pwsh
+        shell: powershell
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         run: |
@@ -78,13 +78,13 @@ jobs:
         run: npm run build
 
       - name: Prepare local demo environment
-        shell: pwsh
+        shell: powershell
         run: |
           .\scripts\load_dev_env.ps1
           py -m auth.database --seed
 
       - name: Start Flask API for DAST
-        shell: pwsh
+        shell: powershell
         run: |
           . .\scripts\load_dev_env.ps1
           $backend = Start-Process -FilePath python -ArgumentList '-m','auth.app' -PassThru -WindowStyle Hidden
@@ -97,7 +97,7 @@ jobs:
           if (-not $ready) { throw 'Flask did not start on port 5000.' }
 
       - name: Start React development server for DAST
-        shell: pwsh
+        shell: powershell
         working-directory: frontend
         run: |
           $vite = Start-Process -FilePath npm.cmd -ArgumentList 'run','dev','--','--host','0.0.0.0' -PassThru -WindowStyle Hidden
@@ -110,7 +110,7 @@ jobs:
           if (-not $ready) { throw 'Vite did not start on port 5173.' }
 
       - name: DAST - OWASP ZAP baseline scan
-        shell: pwsh
+        shell: powershell
         run: |
           docker pull ghcr.io/zaproxy/zaproxy:stable
           docker run --rm --add-host=host.docker.internal:host-gateway `
@@ -120,7 +120,7 @@ jobs:
 
       - name: Stop local application processes
         if: always()
-        shell: pwsh
+        shell: powershell
         run: |
           if ($env:VITE_PID) { taskkill /PID $env:VITE_PID /T /F 2>$null }
           if ($env:BACKEND_PID) { Stop-Process -Id $env:BACKEND_PID -Force -ErrorAction SilentlyContinue }
