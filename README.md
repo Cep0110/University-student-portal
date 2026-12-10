@@ -33,9 +33,6 @@ npm run dev
 ```
 Open **http://127.0.0.1:5173**. Vite proxies `/api` requests to Flask at `http://127.0.0.1:5000`, so the local development setup does not require permissive CORS.
 
-The fictional demo dataset contains **8 departments**, **62 student accounts**, and **128 core department courses** (16 per department across Years 1–4 and Semesters 1–2), plus three legacy courses retained for coursework security demonstrations. Each course includes credit hours, weekly tutor hours and tuition in ETB. Student grade history and encrypted semester tuition statements are seeded across the academic periods. The administrator student list is grouped by department, year and semester. Student dashboards show their assigned year and semester, and the personal profile editor protects academic placement, grades and tuition as read-only records. The student portal filters courses, grades and tuition by study year and semester, and displays each semester's total due, amount paid and outstanding balance.
-
-Demo accounts are seeded in `auth/database.py` for classroom demonstration only. Change or remove them before any real deployment.
 
 | Role | Username | Demo password |
 |---|---|---|
