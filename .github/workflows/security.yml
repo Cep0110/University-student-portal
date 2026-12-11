@@ -15,9 +15,10 @@ jobs:
   test-sast-dast:
     runs-on: [self-hosted, Windows, X64]
     timeout-minutes: 45
+
     defaults:
       run:
-        shell: 'C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -NonInteractive -Command "& {0}"'
+        shell: 'C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "& ''{0}''"'
 
     steps:
       - name: Checkout code
@@ -37,8 +38,8 @@ jobs:
       - name: Install Python dependencies and scanners
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
-          pip install bandit pip-audit
+          python -m pip install -r requirements.txt
+          python -m pip install bandit pip-audit
 
       - name: Run automated security tests
         run: python -m unittest discover -s tests -t . -v
@@ -52,6 +53,7 @@ jobs:
       - name: Check for committed secrets and local data
         run: |
           $bad = git ls-files | Select-String -Pattern '(\.pem$|^\.env$|\.db$)'
+
           if ($bad) {
             $bad
             throw 'Potential secret or local database file is tracked by Git.'
@@ -90,16 +92,16 @@ jobs:
 
       - name: Prepare local demo environment
         run: |
-          .\scripts\load_dev_env.ps1
-          py -m auth.database --seed
+          . .\scripts\load_dev_env.ps1
+          python -m auth.database --seed
 
       - name: Start Flask API for DAST
         run: |
           . .\scripts\load_dev_env.ps1
 
           $backend = Start-Process `
-            -FilePath python `
-            -ArgumentList '-m','auth.app' `
+            -FilePath 'python' `
+            -ArgumentList '-m', 'auth.app' `
             -PassThru `
             -WindowStyle Hidden
 
@@ -110,7 +112,7 @@ jobs:
 
           for ($i = 0; $i -lt 30; $i++) {
             if (Test-NetConnection `
-              -ComputerName 127.0.0.1 `
+              -ComputerName '127.0.0.1' `
               -Port 5000 `
               -InformationLevel Quiet) {
               $ready = $true
@@ -128,8 +130,8 @@ jobs:
         working-directory: frontend
         run: |
           $vite = Start-Process `
-            -FilePath npm.cmd `
-            -ArgumentList 'run','dev','--','--host','0.0.0.0' `
+            -FilePath 'npm.cmd' `
+            -ArgumentList 'run', 'dev', '--', '--host', '0.0.0.0' `
             -PassThru `
             -WindowStyle Hidden
 
@@ -159,18 +161,41 @@ jobs:
 
       - name: DAST - OWASP ZAP baseline scan
         run: |
+          $htmlReport = Join-Path $env:GITHUB_WORKSPACE 'zap-report.html'
+          $jsonReport = Join-Path $env:GITHUB_WORKSPACE 'zap-report.json'
+
+          Remove-Item $htmlReport, $jsonReport -Force -ErrorAction SilentlyContinue
+
           docker pull ghcr.io/zaproxy/zaproxy:stable
+          if ($LASTEXITCODE -ne 0) {
+            throw "Could not pull the OWASP ZAP image. Docker exit code: $LASTEXITCODE"
+          }
 
           docker run --rm `
             --add-host=host.docker.internal:host-gateway `
-            -v "${{ github.workspace }}:/zap/wrk/:rw" `
+            --mount "type=bind,source=$($env:GITHUB_WORKSPACE),target=/zap/wrk" `
+            --workdir /zap/wrk `
             ghcr.io/zaproxy/zaproxy:stable `
             zap-baseline.py `
               -t http://host.docker.internal:5173 `
               -m 5 `
-              -r zap-report.html `
-              -J zap-report.json `
+              -r /zap/wrk/zap-report.html `
+              -J /zap/wrk/zap-report.json `
               -I
+
+          $zapExitCode = $LASTEXITCODE
+
+          if (-not (Test-Path $htmlReport)) {
+            throw "ZAP did not generate the HTML report: $htmlReport"
+          }
+
+          if (-not (Test-Path $jsonReport)) {
+            throw "ZAP did not generate the JSON report: $jsonReport"
+          }
+
+          if ($zapExitCode -ne 0) {
+            throw "ZAP scan returned exit code $zapExitCode. Reports were generated and will be uploaded."
+          }
 
       - name: Stop local application processes
         if: always()
