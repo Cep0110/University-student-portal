@@ -1,4 +1,4 @@
-name: security-pipeline
+ name: security-pipeline
 
 on:
   push:
@@ -17,7 +17,7 @@ jobs:
     timeout-minutes: 45
     defaults:
       run:
-        shell: cmd
+        shell: 'C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -NonInteractive -Command "& {0}"'
 
     steps:
       - name: Checkout code
@@ -51,13 +51,28 @@ jobs:
 
       - name: Check for committed secrets and local data
         run: |
-          "%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -Command "$bad = git ls-files | Select-String -Pattern '(\.pem$|^\.env$|\.db$)'; if ($bad) { $bad; throw 'Potential secret or local database file is tracked by Git.' }"
+          $bad = git ls-files | Select-String -Pattern '(\.pem$|^\.env$|\.db$)'
+          if ($bad) {
+            $bad
+            throw 'Potential secret or local database file is tracked by Git.'
+          }
 
       - name: Verify local SonarQube is reachable
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         run: |
-          "%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -Command "if (-not $env:SONAR_TOKEN) { throw 'Add the SONAR_TOKEN repository secret before running this workflow.' }; $response = Invoke-WebRequest -Uri 'http://localhost:9000/api/system/status' -UseBasicParsing -TimeoutSec 10; if ($response.StatusCode -ne 200) { throw 'SonarQube is not reachable at localhost:9000.' }"
+          if (-not $env:SONAR_TOKEN) {
+            throw 'Add the SONAR_TOKEN repository secret before running this workflow.'
+          }
+
+          $response = Invoke-WebRequest `
+            -Uri 'http://localhost:9000/api/system/status' `
+            -UseBasicParsing `
+            -TimeoutSec 10
+
+          if ($response.StatusCode -ne 200) {
+            throw 'SonarQube is not reachable at localhost:9000.'
+          }
 
       - name: SAST - SonarQube Community Edition
         uses: SonarSource/sonarqube-scan-action@v5
@@ -75,31 +90,101 @@ jobs:
 
       - name: Prepare local demo environment
         run: |
-          "%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File ".\scripts\load_dev_env.ps1"
+          .\scripts\load_dev_env.ps1
           py -m auth.database --seed
 
       - name: Start Flask API for DAST
         run: |
-          "%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -Command ". .\scripts\load_dev_env.ps1; $backend = Start-Process -FilePath python -ArgumentList '-m','auth.app' -PassThru -WindowStyle Hidden; \"BACKEND_PID=$($backend.Id)\" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8; $ready = $false; for ($i = 0; $i -lt 30; $i++) { if (Test-NetConnection -ComputerName 127.0.0.1 -Port 5000 -InformationLevel Quiet) { $ready = $true; break }; Start-Sleep -Seconds 2 }; if (-not $ready) { throw 'Flask did not start on port 5000.' }"
+          . .\scripts\load_dev_env.ps1
+
+          $backend = Start-Process `
+            -FilePath python `
+            -ArgumentList '-m','auth.app' `
+            -PassThru `
+            -WindowStyle Hidden
+
+          "BACKEND_PID=$($backend.Id)" |
+            Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+          $ready = $false
+
+          for ($i = 0; $i -lt 30; $i++) {
+            if (Test-NetConnection `
+              -ComputerName 127.0.0.1 `
+              -Port 5000 `
+              -InformationLevel Quiet) {
+              $ready = $true
+              break
+            }
+
+            Start-Sleep -Seconds 2
+          }
+
+          if (-not $ready) {
+            throw 'Flask did not start on port 5000.'
+          }
 
       - name: Start React development server for DAST
         working-directory: frontend
         run: |
-          "%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -Command "$vite = Start-Process -FilePath npm.cmd -ArgumentList 'run','dev','--','--host','0.0.0.0' -PassThru -WindowStyle Hidden; \"VITE_PID=$($vite.Id)\" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8; $ready = $false; for ($i = 0; $i -lt 30; $i++) { try { $null = Invoke-WebRequest -Uri 'http://127.0.0.1:5173/' -UseBasicParsing -TimeoutSec 2; $ready = $true; break } catch { Start-Sleep -Seconds 2 } }; if (-not $ready) { throw 'Vite did not start on port 5173.' }"
+          $vite = Start-Process `
+            -FilePath npm.cmd `
+            -ArgumentList 'run','dev','--','--host','0.0.0.0' `
+            -PassThru `
+            -WindowStyle Hidden
+
+          "VITE_PID=$($vite.Id)" |
+            Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+          $ready = $false
+
+          for ($i = 0; $i -lt 30; $i++) {
+            try {
+              $null = Invoke-WebRequest `
+                -Uri 'http://127.0.0.1:5173/' `
+                -UseBasicParsing `
+                -TimeoutSec 2
+
+              $ready = $true
+              break
+            }
+            catch {
+              Start-Sleep -Seconds 2
+            }
+          }
+
+          if (-not $ready) {
+            throw 'Vite did not start on port 5173.'
+          }
 
       - name: DAST - OWASP ZAP baseline scan
         run: |
           docker pull ghcr.io/zaproxy/zaproxy:stable
-          docker run --rm --add-host=host.docker.internal:host-gateway ^
-            -v "${{ github.workspace }}:/zap/wrk/:rw" ^
-            ghcr.io/zaproxy/zaproxy:stable ^
-            zap-baseline.py -t http://host.docker.internal:5173 -m 5 -r zap-report.html -J zap-report.json -I
+
+          docker run --rm `
+            --add-host=host.docker.internal:host-gateway `
+            -v "${{ github.workspace }}:/zap/wrk/:rw" `
+            ghcr.io/zaproxy/zaproxy:stable `
+            zap-baseline.py `
+              -t http://host.docker.internal:5173 `
+              -m 5 `
+              -r zap-report.html `
+              -J zap-report.json `
+              -I
 
       - name: Stop local application processes
         if: always()
         run: |
-          if defined VITE_PID taskkill /PID %VITE_PID% /T /F >nul 2>&1
-          if defined BACKEND_PID taskkill /PID %BACKEND_PID% /T /F >nul 2>&1
+          if ($env:VITE_PID) {
+            taskkill /PID $env:VITE_PID /T /F 2>$null
+          }
+
+          if ($env:BACKEND_PID) {
+            Stop-Process `
+              -Id $env:BACKEND_PID `
+              -Force `
+              -ErrorAction SilentlyContinue
+          }
 
       - name: Upload SonarQube and ZAP evidence
         if: always()
