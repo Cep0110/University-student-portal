@@ -88,7 +88,8 @@ jobs:
       - name: Prepare local demo environment
         run: |
           .\scripts\load_dev_env.ps1
-          py -m auth.database --seed
+          python -m auth.database --seed
+          if ($LASTEXITCODE -ne 0) { throw 'Seeding the demo database failed.' }
 
       - name: Start Flask API for DAST
         run: |
