@@ -13,6 +13,10 @@ on:
 permissions:
   contents: read
 
+defaults:
+  run:
+    shell: pwsh
+
 jobs:
   test-sast-dast:
     runs-on: [self-hosted, Windows, X64]
@@ -33,7 +37,6 @@ jobs:
           node-version: "20"
 
       - name: Install Python dependencies and scanners
-        shell: pwsh
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
@@ -49,13 +52,11 @@ jobs:
         run: pip-audit -r requirements.txt --strict
 
       - name: Check for committed secrets and local data
-        shell: pwsh
         run: |
           $bad = git ls-files | Select-String -Pattern '(\.pem$|^\.env$|\.db$)'
           if ($bad) { $bad; throw 'Potential secret or local database file is tracked by Git.' }
 
       - name: Verify local SonarQube is reachable
-        shell: pwsh
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         run: |
@@ -63,11 +64,18 @@ jobs:
           $response = Invoke-WebRequest -Uri 'http://localhost:9000/api/system/status' -UseBasicParsing -TimeoutSec 10
           if ($response.StatusCode -ne 200) { throw 'SonarQube is not reachable at localhost:9000.' }
 
+      # The SonarSource action needs bash, which on this Windows runner resolves
+      # to the WSL launcher. The scanner container does the same job without bash.
       - name: SAST - SonarQube Community Edition
-        uses: SonarSource/sonarqube-scan-action@v5
         env:
-          SONAR_HOST_URL: http://localhost:9000
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          docker run --rm `
+            -e SONAR_HOST_URL=http://host.docker.internal:9000 `
+            -e SONAR_TOKEN `
+            -v "${{ github.workspace }}:/usr/src" `
+            sonarsource/sonar-scanner-cli
+          if ($LASTEXITCODE -ne 0) { throw "SonarQube scan failed with exit code $LASTEXITCODE." }
 
       - name: Install frontend dependencies
         working-directory: frontend
@@ -78,13 +86,11 @@ jobs:
         run: npm run build
 
       - name: Prepare local demo environment
-        shell: pwsh
         run: |
           .\scripts\load_dev_env.ps1
           py -m auth.database --seed
 
       - name: Start Flask API for DAST
-        shell: pwsh
         run: |
           . .\scripts\load_dev_env.ps1
           $backend = Start-Process -FilePath python -ArgumentList '-m','auth.app' -PassThru -WindowStyle Hidden
@@ -97,7 +103,6 @@ jobs:
           if (-not $ready) { throw 'Flask did not start on port 5000.' }
 
       - name: Start React development server for DAST
-        shell: pwsh
         working-directory: frontend
         run: |
           $vite = Start-Process -FilePath npm.cmd -ArgumentList 'run','dev','--','--host','0.0.0.0' -PassThru -WindowStyle Hidden
@@ -110,7 +115,6 @@ jobs:
           if (-not $ready) { throw 'Vite did not start on port 5173.' }
 
       - name: DAST - OWASP ZAP baseline scan
-        shell: pwsh
         run: |
           $ErrorActionPreference = 'Continue'
           $htmlReport = Join-Path $env:GITHUB_WORKSPACE 'zap-report.html'
@@ -156,7 +160,6 @@ jobs:
 
       - name: Stop local application processes
         if: always()
-        shell: pwsh
         run: |
           if ($env:VITE_PID) { taskkill /PID $env:VITE_PID /T /F 2>$null }
           if ($env:BACKEND_PID) { Stop-Process -Id $env:BACKEND_PID -Force -ErrorAction SilentlyContinue }
